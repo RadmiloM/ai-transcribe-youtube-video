@@ -1,15 +1,14 @@
 import 'dotenv/config';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { createReadStream } from 'node:fs';
-import { mkdtemp, readdir, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import ffmpegPath from 'ffmpeg-static';
 import multer from 'multer';
-import OpenAI from 'openai';
+import { GoogleGenAI } from '@google/genai';
 
 const execFileAsync = promisify(execFile);
 const app = express();
@@ -22,7 +21,7 @@ const upload = multer({
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 app.get('/api/health', (_request, response) => {
-    response.json({ configured: Boolean(process.env.OPENAI_API_KEY) });
+    response.json({ configured: Boolean(process.env.GEMINI_API_KEY) });
 });
 
 app.post('/api/transcribe', upload.single('media'), async (request, response, next) => {
@@ -32,8 +31,8 @@ app.post('/api/transcribe', upload.single('media'), async (request, response, ne
         if (!request.file) {
             return response.status(400).json({ error: 'Choose a video or audio file first.' });
         }
-        if (!process.env.OPENAI_API_KEY) {
-            return response.status(503).json({ error: 'Transcription is not configured. Add OPENAI_API_KEY to the server environment.' });
+        if (!process.env.GEMINI_API_KEY) {
+            return response.status(503).json({ error: 'Transcription is not configured. Add GEMINI_API_KEY to the server environment.' });
         }
         if (!ffmpegPath) {
             return response.status(500).json({ error: 'The media processor is unavailable on this system.' });
@@ -63,16 +62,25 @@ app.post('/api/transcribe', upload.single('media'), async (request, response, ne
             return response.status(422).json({ error: 'No audio track was found in that file.' });
         }
 
-        const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+        const client = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
         const transcriptParts = [];
         for (const chunk of chunks) {
-            const result = await client.audio.transcriptions.create({
-                file: createReadStream(path.join(workDirectory, chunk)),
-                model: 'whisper-1',
-                language: 'en',
-                response_format: 'text',
+            const audio = await readFile(path.join(workDirectory, chunk));
+            const result = await client.interactions.create({
+                model: 'gemini-4-hydrogen',
+                input: [
+                    {
+                        type: 'text',
+                        text: 'Transcribe the speech in its original language. Do not translate it. Return only the transcript, with no introduction or commentary.',
+                    },
+                    {
+                        type: 'audio',
+                        data: audio.toString('base64'),
+                        mime_type: 'audio/mp3',
+                    },
+                ],
             });
-            transcriptParts.push(typeof result === 'string' ? result : result.text);
+            transcriptParts.push(result.output_text ?? '');
         }
 
         return response.json({ transcript: transcriptParts.join('\n\n').trim() });

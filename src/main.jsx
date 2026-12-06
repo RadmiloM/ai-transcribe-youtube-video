@@ -140,7 +140,7 @@ function App() {
             </h1>
           </div>
           <p className="heading-note">
-            ENGLISH <span className="note-divider" /> PLAIN TEXT
+            SOURCE LANGUAGE <span className="note-divider" /> PLAIN TEXT
           </p>
         </section>
 
@@ -259,7 +259,7 @@ function App() {
             </button>
             {configured === false && (
               <p className="setup-hint">
-                Add <code>OPENAI_API_KEY</code> to <code>.env</code> to enable
+                Add <code>GEMINI_API_KEY</code> to <code>.env</code> to enable
                 transcription.
               </p>
             )}

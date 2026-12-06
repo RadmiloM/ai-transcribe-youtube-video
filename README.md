@@ -1,15 +1,15 @@
 # Sonora Transcript Studio
 
-Create an English plain-text transcript from a video or audio file, then copy it or download it as `.txt` for NotebookLM.
+Create a source-language plain-text transcript from a video or audio file, then copy it or download it as `.txt` for NotebookLM.
 
 ## Run locally
 
 1. Install Node.js 20 or newer.
 2. Run `npm install`.
-3. Copy `.env.example` to `.env` and set `OPENAI_API_KEY`.
+3. Copy `.env.example` to `.env` and set `GEMINI_API_KEY` using a Gemini Developer API key from Google AI Studio.
 4. Run `npm run dev` and open the local URL printed by Vite.
 
-The server extracts audio with FFmpeg, splits long recordings into 15-minute chunks, and sends those chunks to OpenAI's Whisper transcription API. Uploaded media and temporary audio chunks are removed after the request finishes. Transcription requires an internet connection and incurs OpenAI API usage charges.
+The server extracts audio with FFmpeg, splits long recordings into 15-minute chunks, and sends those chunks to Gemini for transcription in the source language. Uploaded media and temporary audio chunks are removed after the request finishes. Transcription requires an internet connection and incurs Gemini API usage charges.
 
 ## Input boundary
 
